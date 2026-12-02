@@ -1,12 +1,8 @@
 use objc2::rc::{autoreleasepool, Retained};
 use objc2_app_kit::{NSApplicationActivationOptions, NSRunningApplication};
-use objc2_application_services::{
-    kAXTrustedCheckOptionPrompt, AXError, AXIsProcessTrusted, AXIsProcessTrustedWithOptions,
-    AXUIElement,
-};
+use objc2_application_services::{AXError, AXIsProcessTrusted, AXUIElement};
 use objc2_core_foundation::{
-    kCFBooleanTrue, CFArray, CFBoolean, CFDictionary, CFRetained, CFString, CFType, ConcreteType,
-    Type, CFURL,
+    CFArray, CFBoolean, CFRetained, CFString, CFType, ConcreteType, Type, CFURL,
 };
 use objc2_core_graphics::CGEvent;
 use objc2_foundation::NSString;
@@ -28,23 +24,10 @@ pub fn open_conversation(raw_id: &str) -> Result<(), String> {
     let _jump = JUMP_LOCK
         .try_lock()
         .map_err(|_| "正在打开另一条 Antigravity 会话")?;
-    if !accessibility_is_allowed() {
-        return Err("请在系统设置的「隐私与安全性 → 辅助功能」中允许 AgentCue，然后重试".into());
+    if !unsafe { AXIsProcessTrusted() } {
+        return Err("请在「隐私与安全性 → 辅助功能」开启 AgentCue。若已开启，请移除旧项并重新添加当前 App。".into());
     }
     autoreleasepool(|_| navigate_to_conversation(id))
-}
-
-fn accessibility_is_allowed() -> bool {
-    if unsafe { AXIsProcessTrusted() } {
-        return true;
-    }
-    // Request the standard system prompt only when the user invokes a jump.
-    if let Some(enabled) = unsafe { kCFBooleanTrue } {
-        let prompt = unsafe { kAXTrustedCheckOptionPrompt };
-        let options = CFDictionary::from_slices(&[prompt], &[enabled]);
-        return unsafe { AXIsProcessTrustedWithOptions(Some(options.as_opaque())) };
-    }
-    false
 }
 
 fn running_antigravity() -> Option<Retained<NSRunningApplication>> {

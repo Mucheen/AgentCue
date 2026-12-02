@@ -1,6 +1,6 @@
 [package]
 name = "agent-ing"
-version = "0.1.1"
+version = "0.1.2"
 description = "Cross-platform floating HUD & completion notifier for Codex, Claude Code, and Antigravity"
 authors = ["agent-ing"]
 edition = "2021"
